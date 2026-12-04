@@ -1,4 +1,5 @@
 import pandas as pd 
+from matplotlib import pyplot as plt
 from pathlib import Path
 
 def importCSV():
@@ -69,6 +70,7 @@ def visualise():
     usr_choice = menu("Stock Analysis Menu","Summary Statistics","Plot price over time","Plot rolling volatility","Compare multiple stocks","Return to menu",type=2)
     match usr_choice:
         case 1: summary_stat()
+        case 2: price_over_time()
 
 
 
@@ -77,6 +79,12 @@ def summary_stat():
     menu("Select stock to view", *tickets)
 
 
+def price_over_time():
+    tickets = view_stock_tickets(0)
+    menu("Select stock to view", *tickets)
+    u_cleandf = pd.read_csv("src/data/merged.csv")
+    print(u_cleandf)
+    print(u_cleandf.index)
 
 
 
@@ -91,7 +99,7 @@ def main():
         
     clean_dfs = checkdata(dfs)
     merge_dfs = mergedata(clean_dfs)
-    
+    merge_dfs = merge_dfs.groupby("Date", as_index=False).first()
     if not merge_dfs.empty:
         merge_dfs.to_csv("src/data/merged.csv", index=False)
     
