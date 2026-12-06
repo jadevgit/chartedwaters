@@ -14,15 +14,16 @@ def checkdata(dfs):
     for key, value in dfs.items():
         df_copy = value.copy()
         
-        df_copy = df_copy.drop_duplicates()
-        df_copy = df_copy.fillna({"Calories": 130}) # Default calories value
+        df_copy = df_copy.drop_duplicates() 
         
         if 'Date' in df_copy.columns:
             df_copy['Date'] = pd.to_datetime(df_copy['Date'], format='mixed', errors='coerce')
             
         df_copy = df_copy.dropna() # N/A Check
+        df_copy = df_copy.drop_duplicates(subset=['Date'])
         df_copy['Identifier'] = key # Storing filename stem as identifier
-        
+        df_copy['Price'] = df_copy.iloc[:,1]
+        df_copy = df_copy.drop(columns=df_copy.columns[1])                                
         cleaned_dfs[key] = df_copy
         
     return cleaned_dfs
@@ -34,7 +35,7 @@ def mergedata(df_dict):
     return pd.concat(mdf, ignore_index=True)
 
 
-def menu(question, *options, type=1):
+def menu(question, *options, t=1):
     print(f"\n{question}")
 
     for index, option in enumerate(options, start=1):
@@ -44,7 +45,7 @@ def menu(question, *options, type=1):
         try:
             choice = int(input(f"Please choose an option from the list (1-{len(options)}): "))
             if choice in range(1, len(options) + 1):
-                if type == 1:
+                if t == 1:
                     return options[choice - 1]
                 else:
                     return choice
@@ -54,7 +55,8 @@ def menu(question, *options, type=1):
 
 def view_stock_tickets(v=1):
     tks = []
-    mdf = pd.read_csv("src/data/merged.csv")
+    mdf = pd.read_csv("src/merged.csv",usecols=['Identifier'])  # Usecols is used to not import the entire 
+                                                                # df when we are only looking for the stock names.
     if v:
         print("\nStock Identifiers: ")
         for ticket in mdf['Identifier'].unique():
@@ -67,16 +69,34 @@ def view_stock_tickets(v=1):
         return tks
 
 def visualise():
-    usr_choice = menu("Stock Analysis Menu","Summary Statistics","Plot price over time","Plot rolling volatility","Compare multiple stocks","Return to menu",type=2)
-    match usr_choice:
-        case 1: summary_stat()
-        case 2: price_over_time()
+    while True:
+        usr_choice = menu("Stock Analysis Menu","Summary Statistics","Plot price over time","Plot rolling volatility","Compare multiple stocks","Return to menu",t=2)
+        match usr_choice:
+            case 1: summary_stat()
+
+            case 5: break
 
 
 
 def summary_stat():
     tickets = view_stock_tickets(0)
-    menu("Select stock to view", *tickets)
+    choice = menu("Select stock to view", *tickets)
+    df = pd.read_csv("merged.csv")
+    t = menu("Select statistic to view","Mean Price of Stock",) 
+    match t:
+
+        case 1:
+            while True:
+                try:
+                    usr_start_date = input("Enter the start date in YYYY-MM-DD format: ")
+                    usr_start_date = pd.to_datetime(usr_start_date, format="%Y-%m-%d")
+                    usr_end_date = input("Enter the end date in YYYY-MM-DD format: ")
+                    usr_end_date = pd.to_datetime(usr_end_date, format="%Y-%m-%d")
+                except ValueError:
+                print("Enter correct dates in the specified format")
+
+
+                    
 
 
 def price_over_time():
@@ -98,13 +118,13 @@ def main():
         return
         
     clean_dfs = checkdata(dfs)
+    print(clean_dfs)
     merge_dfs = mergedata(clean_dfs)
-    merge_dfs = merge_dfs.groupby("Date", as_index=False).first()
     if not merge_dfs.empty:
-        merge_dfs.to_csv("src/data/merged.csv", index=False)
+        merge_dfs.to_csv("src/merged.csv", index=False)
     
     while True:
-        usr_choice = menu("Stock Analytics Menu","View available stocks","Explore and Visualise stock data","Exit",type=2)
+        usr_choice = menu("Stock Analytics Menu","View available stocks","Explore and Visualise stock data","Exit",t=2)
         match usr_choice:
             case 1: view_stock_tickets()
             case 2: visualise()
