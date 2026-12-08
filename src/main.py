@@ -82,9 +82,8 @@ def visualise():
         usr_choice = menu("Stock Analysis Menu","Summary Statistics","Plot price over time","Plot rolling volatility","Compare multiple stocks","Return to menu",t=2)
         match usr_choice:
             case 1: summary_stat()
-
+            case 2: price_over_time()
             case 5: break
-
 
 
 def summary_stat():
@@ -120,10 +119,30 @@ def summary_stat():
 
 def price_over_time():
     tickets = view_stock_tickets(0)
-    menu("Select stock to view", *tickets)
-    u_cleandf = pd.read_csv("src/merged.csv")
-    print(u_cleandf)
-    print(u_cleandf.index)
+    choice = menu("Select stock to view", *tickets)
+
+    u_cleandf = pd.read_csv("src/merged.csv",parse_dates=['Date']).sort_values('Date')
+
+    usr_start_date = pd.to_datetime(input("Enter the start date in YYYY-MM-DD format: "),format="%Y-%m-%d")
+    usr_end_date = pd.to_datetime(input("Enter the end date in YYYY-MM-DD format: "),format="%Y-%m-%d")
+
+    mask = (u_cleandf['Identifier'] == choice) & (u_cleandf['Date'].between(usr_start_date,usr_end_date))
+    dates = u_cleandf.loc[mask,'Date']
+    prices = u_cleandf.loc[mask,'Price']
+    ident = u_cleandf.loc[mask, 'Identifier']
+
+    plt.figure(figsize=(10,5))
+    plt.plot(dates,prices,label=choice, color='blue')
+
+    plt.title(f"{choice} price over time")
+    plt.xlabel("Date")
+    plt.ylabel("Price")
+    plt.xticks(rotation=45)
+
+    plt.grid(True)
+    plt.legend()
+    plt.tight_layout()
+    plt.show()
 
 
 
