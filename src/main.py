@@ -88,9 +88,9 @@ def visualise():
 
 def summary_stat():
     tickets = view_stock_tickets(0)
-    choice = menu("Select stock to view", *tickets)
+    choice = menu("Select stock to view", *tickets,"All")
     df = pd.read_csv("src/merged.csv", parse_dates=['Date'])
-    t = menu("Select statistic to view","Mean Price of Stock",t=2) 
+    t = menu("Select statistic to view","Mean Price of Stock","Number of Trading Days",t=2) 
     match t:
 
         case 1:
@@ -106,14 +106,31 @@ def summary_stat():
             except ValueError:
                 print("Enter correct dates in the specified format")
                
-
-            mask = (df['Identifier'] == choice) & (df['Date'].between(usr_start_date,usr_end_date))
-            the_mean = df.loc[mask,'Price'].mean()
-
+            if choice == "All":
+                mask = (df['Date'].between(usr_start_date,usr_end_date))
+                the_mean = df.loc[mask,'Price'].mean()
+            else:
+                 mask = (df['Identifier'] == choice) & (df['Date'].between(usr_start_date,usr_end_date))
+                 the_mean = df.loc[mask,'Price'].mean()
             print(f"The mean over the period {usr_start_date} - {usr_end_date} is {the_mean} ")
-            
 
+        case 2:
+            try:
+                usr_start_date = input("Enter the start date in YYYY-MM-DD format: ")
+                usr_start_date = pd.to_datetime(usr_start_date, format="%Y-%m-%d")
+                usr_end_date = input("Enter the end date in YYYY-MM-DD format: ")
+                usr_end_date = pd.to_datetime(usr_end_date, format="%Y-%m-%d")
+ 
+            except Exception as e:
+                print(e)
 
+            except ValueError:
+                print("Enter correct dates in the specified format")
+             
+            mask = (df['Identifier'] == choice) & (df['Date'].between(usr_start_date,usr_end_date))
+            trading_days=df.loc[mask,'Date'].dt.date.nunique() # Strips off any time, then counts the number of unique Identifiers
+
+            print(f"There were {trading_days} trading days for your selected stock over the period {usr_start_date} - {usr_end_date}. ")
                     
 
 
