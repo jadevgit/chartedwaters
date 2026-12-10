@@ -9,6 +9,52 @@ def importCSV():
     df = {file_path.stem: pd.read_csv(file_path) for file_path in csv_files}
     return df
 
+
+
+#Converts to a date to check data entry is in correct format and then returns it as a string
+def get_start_date(df):
+    
+    flag = True
+    
+    while flag:
+        start_date = input('Please enter start date for your time range (YYYY-MM-DD) : ')
+        
+        if not start_date:
+            return df["Date"].min()
+
+        try:
+           pd.to_datetime(start_date,format="%Y-%m-%d")
+        except:
+            print("Sorry, you did not enter a valid date")
+            flag = True
+        else:
+            flag = False
+    
+    return start_date
+
+#Gets user input of end of date range
+#Converts to a date to check data entry is in correct format and then returns it as a string
+def get_end_date(df):
+    
+    flag = True
+    
+    while flag:
+        end_date = input('Please enter end date for your time range (YYYY-MM-DD) : ')
+
+        if not end_date:
+            return df["Date"].max()
+
+        try:
+           pd.to_datetime(end_date, format="%Y-%m-%d")
+        except:
+            print("Sorry, you did not enter a valid date")
+            flag = True
+        else:
+            flag = False
+    
+    return end_date
+
+
 def checkdata(dfs):
     cleaned_dfs = {}
     for key, value in dfs.items():
@@ -90,62 +136,33 @@ def summary_stat():
     tickets = view_stock_tickets(0)
     choice = menu("Select stock to view", *tickets,"All")
     df = pd.read_csv("src/merged.csv", parse_dates=['Date'])
+    if choice != "All":
+        df = df.loc[df["Identifier"]==choice]
     t = menu("Select statistic to view","Mean Price of Stock","Number of Trading Days","Calculate standard deviation",t=2) 
     match t:
 
         case 1:
-            try:
-                usr_start_date = input("Enter the start date in YYYY-MM-DD format: ")
-                usr_start_date = pd.to_datetime(usr_start_date, format="%Y-%m-%d")
-                usr_end_date = input("Enter the end date in YYYY-MM-DD format: ")
-                usr_end_date = pd.to_datetime(usr_end_date, format="%Y-%m-%d")
- 
-            except Exception as e:
-                print(e)
-
-            except ValueError:
-                print("Enter correct dates in the specified format")
+            usr_start_date = get_start_date(df)
+            usr_end_date = get_end_date(df)
                
-            if choice == "All":
-                mask = (df['Date'].between(usr_start_date,usr_end_date))
-                the_mean = df.loc[mask,'Price'].mean()
-            else:
-                 mask = (df['Identifier'] == choice) & (df['Date'].between(usr_start_date,usr_end_date))
-                 the_mean = df.loc[mask,'Price'].mean()
+            mask = (df['Date'].between(usr_start_date,usr_end_date))
+            the_mean = df.loc[mask,'Price'].mean()
             print(f"The mean over the period {usr_start_date} - {usr_end_date} is {the_mean} ")
 
         case 2:
-            try:
-                usr_start_date = input("Enter the start date in YYYY-MM-DD format: ")
-                usr_start_date = pd.to_datetime(usr_start_date, format="%Y-%m-%d")
-                usr_end_date = input("Enter the end date in YYYY-MM-DD format: ")
-                usr_end_date = pd.to_datetime(usr_end_date, format="%Y-%m-%d")
- 
-            except Exception as e:
-                print(e)
-
-            except ValueError:
-                print("Enter correct dates in the specified format")
-             
-            mask = (df['Identifier'] == choice) & (df['Date'].between(usr_start_date,usr_end_date))
+            usr_start_date = get_start_date(df)
+            usr_end_date = get_end_date(df)
+               
+            mask = (df['Date'].between(usr_start_date,usr_end_date))
             trading_days=df.loc[mask,'Date'].dt.date.nunique() # Strips off any time, then counts the number of unique Identifiers
 
             print(f"There were {trading_days} trading days for your selected stock over the period {usr_start_date} - {usr_end_date}. ")
         
         case 3:
-            try:
-                usr_start_date = input("Enter the start date in YYYY-MM-DD format: ")
-                usr_start_date = pd.to_datetime(usr_start_date, format="%Y-%m-%d")
-                usr_end_date = input("Enter the end date in YYYY-MM-DD format: ")
-                usr_end_date = pd.to_datetime(usr_end_date, format="%Y-%m-%d")
- 
-            except Exception as e:
-                print(e)
-
-            except ValueError:
-                print("Enter correct dates in the specified format")
-             
-            mask = (df['Identifier'] == choice) & (df['Date'].between(usr_start_date,usr_end_date))
+            usr_start_date = get_start_date(df)
+            usr_end_date = get_end_date(df)
+               
+            mask = (df['Date'].between(usr_start_date,usr_end_date))
             pstd = df.loc[mask,'Price'].std(ddof=0)
 
             print(f"The standard deviation for {usr_start_date} - {usr_end_date} is {pstd} ")
