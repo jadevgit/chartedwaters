@@ -1,6 +1,7 @@
 import pandas as pd 
 from matplotlib import pyplot as plt
 from pathlib import Path
+import numpy as np
 
 def importCSV():
     folder_path = Path("./src/data")
@@ -175,8 +176,9 @@ def price_over_time():
 
     u_cleandf = pd.read_csv("src/merged.csv",parse_dates=['Date']).sort_values('Date')
 
-    usr_start_date = pd.to_datetime(input("Enter the start date in YYYY-MM-DD format: "),format="%Y-%m-%d")
-    usr_end_date = pd.to_datetime(input("Enter the end date in YYYY-MM-DD format: "),format="%Y-%m-%d")
+    usr_start_date = get_start_date(u_cleandf)
+    usr_end_date = get_end_date(u_cleandf)
+ 
 
     mask = (u_cleandf['Identifier'] == choice) & (u_cleandf['Date'].between(usr_start_date,usr_end_date))
     dates = u_cleandf.loc[mask,'Date']
@@ -195,6 +197,25 @@ def price_over_time():
     plt.legend()
     plt.tight_layout()
     plt.show()
+
+def plot_rolling_volatility():
+    tickets = view_stock_tickets(0)
+    choice = menu("Select stock to view", *tickets,"All")
+    df = pd.read_csv("src/merged.csv", parse_dates=['Date'])
+    if choice != "All":
+        df = df.loc[df["Identifier"]==choice]
+    t = menu("Select statistic to view","Mean Price of Stock","Number of Trading Days","Calculate standard deviation",t=2) 
+
+    stats = df.copy()
+    usr_start_date = get_start_date(stats)
+    usr_end_date = get_end_date(stats)
+
+    stats["Returns"] = stats["Price"].pct_change()
+    window = int(input("Please enter the window you would like to use (trading days): "))
+    trading_days = len(stats)
+
+    stats["Rolling_Vol"] = df["Returns"].rolling(window=window).std() * np.sqrt(trading_days)
+
 
 
 
