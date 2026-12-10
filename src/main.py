@@ -24,7 +24,7 @@ def get_start_date(df):
             return df["Date"].min()
 
         try:
-           pd.to_datetime(start_date,format="%Y-%m-%d")
+           start_date = pd.to_datetime(start_date,format="%Y-%m-%d")
         except:
             print("Sorry, you did not enter a valid date")
             flag = True
@@ -46,7 +46,7 @@ def get_end_date(df):
             return df["Date"].max()
 
         try:
-           pd.to_datetime(end_date, format="%Y-%m-%d")
+           end_date = pd.to_datetime(end_date, format="%Y-%m-%d")
         except:
             print("Sorry, you did not enter a valid date")
             flag = True
@@ -130,6 +130,7 @@ def visualise():
         match usr_choice:
             case 1: summary_stat()
             case 2: price_over_time()
+            case 3: plot_rolling_volatility()
             case 5: break
 
 
@@ -204,7 +205,6 @@ def plot_rolling_volatility():
     df = pd.read_csv("src/merged.csv", parse_dates=['Date'])
     if choice != "All":
         df = df.loc[df["Identifier"]==choice]
-    t = menu("Select statistic to view","Mean Price of Stock","Number of Trading Days","Calculate standard deviation",t=2) 
 
     stats = df.copy()
     usr_start_date = get_start_date(stats)
@@ -212,9 +212,23 @@ def plot_rolling_volatility():
 
     stats["Returns"] = stats["Price"].pct_change()
     window = int(input("Please enter the window you would like to use (trading days): "))
-    trading_days = len(stats)
+    trading_days = (usr_end_date - usr_start_date).days
 
-    stats["Rolling_Vol"] = df["Returns"].rolling(window=window).std() * np.sqrt(trading_days)
+    stats["Rolling_Vol"] = stats["Returns"].rolling(window=window).std() * np.sqrt(trading_days)
+    mask = (df['Date'].between(usr_start_date,usr_end_date))
+    stats = stats.loc[mask]
+    fix,ax = plt.subplots(figsize=(10,5))
+
+    ax.plot(stats["Date"],stats["Rolling_Vol"],linewidth=1.8,color="Blue",label=f"{window} day Rolling Volatility")
+
+    ax.set_title(f"{window} day rolling volatility",fontweight="bold")
+    ax.set_ylabel("Volatility")
+    ax.set_xlabel("Date")
+    ax.grid(True)
+    ax.legend()
+
+    plt.tight_layout()
+    plt.show()
 
 
 
