@@ -79,7 +79,8 @@ def checkdata(dfs):
         df_copy['Date'] = pd.to_datetime(df_copy['Date'])
         df_copy = df_copy.drop(columns=df_copy.columns[1])                                
         df_copy = df_copy.dropna() # N/A Check
-
+        df_copy = df_copy[df_copy['Price']>0.0] # Fixes issue of negative items not being removed
+        df_copy = df_copy[df_copy['Price']<100000.0] # Fixes issue of negative items not being removed
         cleaned_dfs[key] = df_copy
         
     return cleaned_dfs
@@ -131,8 +132,35 @@ def visualise():
             case 1: summary_stat()
             case 2: price_over_time()
             case 3: plot_rolling_volatility()
+            case 4: compare_stocks()
             case 5: break
 
+def compare_stocks():
+    df = pd.read_csv("src/merged.csv",parse_dates=['Date']).sort_values('Date')
+    usr_start_date = get_start_date(df)
+    usr_end_date = get_end_date(df)
+    df = df[df["Date"].between(usr_start_date, usr_end_date)]
+
+    names = []
+    averages = []
+
+    print(f"\nMean daily return from {usr_start_date.date()} to {usr_end_date.date()}")
+    for name, group in df.groupby("Identifier"):
+        returns = group["Price"].pct_change().dropna()
+
+        average = returns.mean() * 100
+        print(f"{name}: {average:.3f}%")
+        names.append(name)
+        averages.append(average)
+
+    plt.figure(figsize=(10,5))
+    plt.bar(names, averages)
+    plt.axhline(0, color="black", linewidth=0.8)
+    plt.title("Mean daily return by stock")
+    plt.xlabel("Stock")
+    plt.ylabel("Mean daily return (%)")
+    plt.tight_layout()
+    plt.show()
 
 def summary_stat():
     tickets = view_stock_tickets(0)
@@ -173,15 +201,17 @@ def summary_stat():
 
 def price_over_time():
     tickets = view_stock_tickets(0)
-    choice = menu("Select stock to view", *tickets)
+    choice = menu("Select stock to view", *tickets,"All")
 
     u_cleandf = pd.read_csv("src/merged.csv",parse_dates=['Date']).sort_values('Date')
 
     usr_start_date = get_start_date(u_cleandf)
     usr_end_date = get_end_date(u_cleandf)
- 
-
-    mask = (u_cleandf['Identifier'] == choice) & (u_cleandf['Date'].between(usr_start_date,usr_end_date))
+    
+    if choice != "All":
+        mask = (u_cleandf['Identifier'] == choice) & (u_cleandf['Date'].between(usr_start_date,usr_end_date))
+    else:
+        mask = (u_cleandf['Date'].between(usr_start_date,usr_end_date))
     dates = u_cleandf.loc[mask,'Date']
     prices = u_cleandf.loc[mask,'Price']
     ident = u_cleandf.loc[mask, 'Identifier']
