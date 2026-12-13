@@ -66,21 +66,18 @@ def checkdata(dfs):
         if 'Date' in df_copy.columns:
             df_copy['Date'] = pd.to_datetime(df_copy['Date'], format='mixed', errors='coerce')
             
-        df_copy = df_copy.drop_duplicates(subset=['Date'])
         df_copy['Identifier'] = key # Storing filename stem as identifier
-        df_copy['Price'] = df_copy.iloc[:,1]
-        df_copy['Price'] = (
-        df_copy.iloc[:, 1]
-            .astype(str)
-            .str.replace(r'[$,£,]', '', regex=True)  # Strips currency symbols and commas
-        )
-        df_copy['Price'] = pd.to_numeric(df_copy['Price'], errors='coerce')
-        df_copy = df_copy.dropna(subset=['Date', 'Price'])  # Drops any rows where Price wasn't a valid number
         df_copy['Date'] = pd.to_datetime(df_copy['Date'])
-        df_copy = df_copy.drop(columns=df_copy.columns[1])                                
-        df_copy = df_copy.dropna() # N/A Check
+        price_col = df_copy.columns[1]
+        df_copy['Price'] = pd.to_numeric(
+            df_copy[price_col].astype(str).str.replace(r'[$£,]', '', regex=True),
+            errors='coerce')
+        if price_col != 'Price':
+            df_copy = df_copy.drop(columns=price_col)
+        df_copy = df_copy.dropna(subset=['Date', 'Price'])       df_copy = df_copy.drop(columns=df_copy.columns[1])                                
         df_copy = df_copy[df_copy['Price']>0.0] # Fixes issue of negative items not being removed
         df_copy = df_copy[df_copy['Price']<100000.0] # Fixes issue of negative items not being removed
+        df_copy = df_copy.drop_duplicates(subset=['Date'])
         cleaned_dfs[key] = df_copy
         
     return cleaned_dfs
@@ -270,19 +267,21 @@ def quit():
 def main():
     dfs = importCSV()
     if not dfs:
+        print("No CSV files found in src/data")
         return
-        
-    clean_dfs = checkdata(dfs)
-    print(clean_dfs)
-    merge_dfs = mergedata(clean_dfs)
-    if not merge_dfs.empty:
-        merge_dfs.to_csv("src/merged.csv", index=False)
-    
+
+    merge_dfs = mergedata(checkdata(dfs))
+    if merge_dfs.empty:
+        print("No valid rows left after cleaning")
+        return
+    merge_dfs.to_csv("src/merged.csv", index=False)   dfs = importCSV()
     while True:
-        usr_choice = menu("Stock Analytics Menu","View available stocks","Explore and Visualise stock data","Exit",t=2)
-        match usr_choice:
-            case 1: view_stock_tickets()
-            case 2: visualise()
-            case 3: quit()
+        try:
+            choice = int(input(f"Please choose an option from the list (1-{len(options)}): "))
+        except ValueError:
+            choice = 0
+        if 1 <= choice <= len(options):
+            return options[choice - 1] if t == 1 else choice
+        print(f"Please enter a valid number! (1-{len(options)})")   
 if __name__ == "__main__":
     main()
