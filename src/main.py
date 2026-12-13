@@ -47,7 +47,7 @@ def get_end_date(df):
 
         try:
            end_date = pd.to_datetime(end_date, format="%Y-%m-%d")
-        except:
+        except ValueError:
             print("Sorry, you did not enter a valid date")
             flag = True
         else:
@@ -55,6 +55,13 @@ def get_end_date(df):
     
     return end_date
 
+def get_date_range(df):
+    while True:
+        start = get_start_date(df)
+        end = get_end_date(df)
+        if df["Date"].between(start, end).any():
+            return start, end
+        print("No data in that range (check the start is before the end)")
 
 def checkdata(dfs):
     cleaned_dfs = {}
@@ -98,14 +105,11 @@ def menu(question, *options, t=1):
     while True:
         try:
             choice = int(input(f"Please choose an option from the list (1-{len(options)}): "))
-            if choice in range(1, len(options) + 1):
-                if t == 1:
-                    return options[choice - 1]
-                else:
-                    return choice
         except ValueError:
-            print(f"Please enter a valid number! (1-{len(options)})")
-
+            choice = 0
+        if 1 <= choice <= len(options):
+            return options[choice - 1] if t == 1 else choice
+        print(f"Please enter a valid number! (1-{len(options)})")
 
 def view_stock_tickets(v=1):
     tks = []
@@ -134,8 +138,7 @@ def visualise():
 
 def compare_stocks():
     df = pd.read_csv("src/merged.csv",parse_dates=['Date']).sort_values('Date')
-    usr_start_date = get_start_date(df)
-    usr_end_date = get_end_date(df)
+    usr_start_date, usr_end_date = get_date_range(df)
     df = df[df["Date"].between(usr_start_date, usr_end_date)]
 
     names = []
@@ -166,61 +169,35 @@ def summary_stat():
     if choice != "All":
         df = df.loc[df["Identifier"]==choice]
     t = menu("Select statistic to view","Mean Price of Stock","Number of Trading Days","Calculate standard deviation",t=2) 
-    match t:
+    usr_start_date, usr_end_date = get_date_range(df)
+    df = df[df["Date"].between(usr_start_date, usr_end_date)]
 
-        case 1:
-            usr_start_date = get_start_date(df)
-            usr_end_date = get_end_date(df)
-               
-            mask = (df['Date'].between(usr_start_date,usr_end_date))
-            the_mean = df.loc[mask,'Price'].mean()
-            print(f"The mean over the period {usr_start_date} - {usr_end_date} is {the_mean} ")
-
-        case 2:
-            usr_start_date = get_start_date(df)
-            usr_end_date = get_end_date(df)
-               
-            mask = (df['Date'].between(usr_start_date,usr_end_date))
-            trading_days=df.loc[mask,'Date'].dt.date.nunique() # Strips off any time, then counts the number of unique Identifiers
-
-            print(f"There were {trading_days} trading days for your selected stock over the period {usr_start_date} - {usr_end_date}. ")
-        
-        case 3:
-            usr_start_date = get_start_date(df)
-            usr_end_date = get_end_date(df)
-               
-            mask = (df['Date'].between(usr_start_date,usr_end_date))
-            pstd = df.loc[mask,'Price'].std(ddof=0)
-
-            print(f"The standard deviation for {usr_start_date} - {usr_end_date} is {pstd} ")
-        
+    print(f"\nPeriod: {usr_start_date.date()} to {usr_end_date.date()}")
+    for name, group in df.groupby("Identifier"):
+        match t:
+            case 1: print(f"{name} mean price: {group['Price'].mean():.2f}")
+            case 2: print(f"{name} trading days: {group['Date'].dt.date.nunique()}")
+            case 3: print(f"{name} standard deviation: {group['Price'].std(ddof=0):.2f}")
 
 
 def price_over_time():
     tickets = view_stock_tickets(0)
     choice = menu("Select stock to view", *tickets,"All")
-
-    u_cleandf = pd.read_csv("src/merged.csv",parse_dates=['Date']).sort_values('Date')
-
-    usr_start_date = get_start_date(u_cleandf)
-    usr_end_date = get_end_date(u_cleandf)
-    
+    df = pd.read_csv("src/merged.csv", parse_dates=['Date']).sort_values('Date')
     if choice != "All":
-        mask = (u_cleandf['Identifier'] == choice) & (u_cleandf['Date'].between(usr_start_date,usr_end_date))
-    else:
-        mask = (u_cleandf['Date'].between(usr_start_date,usr_end_date))
-    dates = u_cleandf.loc[mask,'Date']
-    prices = u_cleandf.loc[mask,'Price']
-    ident = u_cleandf.loc[mask, 'Identifier']
+        df = df[df["Identifier"] == choice]
+
+    usr_start_date, usr_end_date = get_date_range(df)
+    df = df[df["Date"].between(usr_start_date, usr_end_date)]
 
     plt.figure(figsize=(10,5))
-    plt.plot(dates,prices,label=choice, color='blue')
+    for name, group in df.groupby("Identifier"):
+        plt.plot(group["Date"], group["Price"], label=name)
 
     plt.title(f"{choice} price over time")
     plt.xlabel("Date")
     plt.ylabel("Price")
     plt.xticks(rotation=45)
-
     plt.grid(True)
     plt.legend()
     plt.tight_layout()
@@ -234,19 +211,27 @@ def plot_rolling_volatility():
         df = df.loc[df["Identifier"]==choice]
 
     stats = df.copy()
-    usr_start_date = get_start_date(stats)
-    usr_end_date = get_end_date(stats)
+    usr_start_date, usr_end_date = get_date_range(stats)
 
-    stats["Returns"] = stats["Price"].pct_change()
-    window = int(input("Please enter the window you would like to use (trading days): "))
-    trading_days = (usr_end_date - usr_start_date).days
+    stats["Returns"] = stats.groupby("Identifier")["Price"].pct_change()
+    while True:
+        try:
+            window = int(input("Please enter the window you would like to use (trading days): "))
+        except ValueError:
+            window = 0
+        if window >= 2:
+            break
+        print("Window must be a whole number of at least 2")
+    stats["Rolling_Vol"] = stats.groupby("Identifier")["Returns"].transform(
+        lambda r: r.rolling(window).std()) * np.sqrt(252)
 
-    stats["Rolling_Vol"] = stats["Returns"].rolling(window=window).std() * np.sqrt(trading_days)
-    mask = (df['Date'].between(usr_start_date,usr_end_date))
-    stats = stats.loc[mask]
-    fix,ax = plt.subplots(figsize=(10,5))
+    stats["Rolling_Vol"] = stats.groupby("Identifier")["Returns"].transform(
+        lambda r: r.rolling(window).std()) * np.sqrt(trading_days)
+    stats = stats[stats["Date"].between(usr_start_date, usr_end_date)]
 
-    ax.plot(stats["Date"],stats["Rolling_Vol"],linewidth=1.8,color="Blue",label=f"{window} day Rolling Volatility")
+    fig, ax = plt.subplots(figsize=(10,5))
+    for name, group in stats.groupby("Identifier"):
+        ax.plot(group["Date"], group["Rolling_Vol"], linewidth=1.8, label=name)
 
     ax.set_title(f"{window} day rolling volatility",fontweight="bold")
     ax.set_ylabel("Volatility")
@@ -260,11 +245,9 @@ def plot_rolling_volatility():
 
 
 
-def quit():
-    print("Thank you for using the stock analysis program")
-    exit()
 
 def main():
+    def main():
     dfs = importCSV()
     if not dfs:
         print("No CSV files found in src/data")
@@ -274,14 +257,15 @@ def main():
     if merge_dfs.empty:
         print("No valid rows left after cleaning")
         return
-    merge_dfs.to_csv("src/merged.csv", index=False)   dfs = importCSV()
+    merge_dfs.to_csv("src/merged.csv", index=False)
+
     while True:
-        try:
-            choice = int(input(f"Please choose an option from the list (1-{len(options)}): "))
-        except ValueError:
-            choice = 0
-        if 1 <= choice <= len(options):
-            return options[choice - 1] if t == 1 else choice
-        print(f"Please enter a valid number! (1-{len(options)})")   
+        usr_choice = menu("Stock Analytics Menu","View available stocks","Explore and Visualise stock data","Exit",t=2)
+        match usr_choice:
+            case 1: view_stock_tickets()
+            case 2: visualise()
+            case 3:
+                print("Thank you for using the stock analysis program")
+                break
 if __name__ == "__main__":
     main()
