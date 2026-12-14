@@ -121,19 +121,13 @@ def menu(question, *options, t=1):
         print(f"Please enter a valid number! (1-{len(options)})")
 
 def view_stock_tickets(v=1):
-    tks = []
-    mdf = pd.read_csv("src/merged.csv",usecols=['Identifier'])  # Usecols is used to not import the entire 
-                                                                # df when we are only looking for the stock names.
+    mdf = pd.read_csv("src/merged.csv", usecols=['Identifier'])  # Only the stock names are needed
+    tks = list(mdf['Identifier'].unique())
     if v:
         print("\nStock Identifiers: ")
-        for ticket in mdf['Identifier'].unique():
+        for ticket in tks:
             print(ticket)
-        else:
-            tks.append(ticket)
-    else:
-        for ticket in mdf['Identifier'].unique():
-            tks.append(ticket)
-        return tks
+    return tks
 
 def visualise():
     while True:
