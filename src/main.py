@@ -7,7 +7,12 @@ def importCSV():
     folder_path = Path("./src/data")
     csv_files = list(folder_path.glob("*.csv"))
         
-    df = {file_path.stem: pd.read_csv(file_path) for file_path in csv_files}
+    df = {}
+    for file_path in csv_files:
+        try:
+            df[file_path.stem] = pd.read_csv(file_path)
+        except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeDecodeError):
+            print(f"Skipping {file_path.name}: file could not be read")
     return df
 
 
@@ -66,6 +71,10 @@ def get_date_range(df):
 def checkdata(dfs):
     cleaned_dfs = {}
     for key, value in dfs.items():
+        if len(value.columns) < 2 or value.columns[0] != 'Date':
+            print(f"Skipping {key}: expected Date and price columns")
+            continue
+
         df_copy = value.copy()
         
         df_copy = df_copy.drop_duplicates() 
