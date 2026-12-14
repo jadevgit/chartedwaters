@@ -84,7 +84,7 @@ def checkdata(dfs):
         df_copy = df_copy.dropna(subset=['Date', 'Price'])       
         df_copy = df_copy[df_copy['Price']>0.0] # Fixes issue of negative items not being removed
         df_copy = df_copy[df_copy['Price']<100000.0] # Fixes issue of negative items not being removed
-        df_copy = df_copy.drop_duplicates(subset=['Date'])
+        df_copy = df_copy.drop_duplicates(subset=['Date']).sort_values('Date')
         cleaned_dfs[key] = df_copy
         
     return cleaned_dfs
