@@ -171,16 +171,15 @@ def summary_stat():
     df = pd.read_csv("src/merged.csv", parse_dates=['Date'])
     if choice != "All":
         df = df.loc[df["Identifier"]==choice]
-    t = menu("Select statistic to view","Mean Price of Stock","Number of Trading Days","Calculate standard deviation",t=2) 
     usr_start_date, usr_end_date = get_date_range(df)
-    df = df[df["Date"].between(usr_start_date, usr_end_date)]
+    df = df[df["Date"].between(usr_start_date, usr_end_date)].sort_values('Date')
 
     print(f"\nPeriod: {usr_start_date.date()} to {usr_end_date.date()}")
     for name, group in df.groupby("Identifier"):
-        match t:
-            case 1: print(f"{name} mean price: {group['Price'].mean():.2f}")
-            case 2: print(f"{name} trading days: {group['Date'].dt.date.nunique()}")
-            case 3: print(f"{name} standard deviation: {group['Price'].std(ddof=0):.2f}")
+        print(f"\n{name}")
+        print(f"Trading days: {group['Date'].dt.date.nunique()}")
+        print(f"Mean price: {group['Price'].mean():.2f}")
+        print(f"Standard deviation of price changes: {group['Price'].diff().std(ddof=0):.2f}")
 
 
 def price_over_time():
