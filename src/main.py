@@ -212,24 +212,26 @@ def plot_rolling_volatility():
     if choice != "All":
         df = df.loc[df["Identifier"]==choice]
 
-    stats = df.copy()
-    usr_start_date, usr_end_date = get_date_range(stats)
+    usr_start_date, usr_end_date = get_date_range(df)
+    stats = df[df["Date"].between(usr_start_date, usr_end_date)].sort_values('Date').copy()
 
-    stats["Returns"] = stats.groupby("Identifier")["Price"].pct_change()
+    largest_window = stats.groupby("Identifier").size().max() - 1
+    if largest_window < 2:
+        print("Not enough data in that range, please choose a longer one")
+        return
+
     while True:
         try:
-            window = int(input("Please enter the window you would like to use (trading days): "))
+            window = int(input(f"Please enter the window in trading days (2-{largest_window}): "))
         except ValueError:
             window = 0
-        if window >= 2:
+        if 2 <= window <= largest_window:
             break
-        print("Window must be a whole number of at least 2")
+        print(f"Window must be a whole number from 2 to {largest_window}")
+
+    stats["Returns"] = stats.groupby("Identifier")["Price"].pct_change()
     stats["Rolling_Vol"] = stats.groupby("Identifier")["Returns"].transform(
         lambda r: r.rolling(window).std()) * np.sqrt(252)
-
-    #stats["Rolling_Vol"] = stats.groupby("Identifier")["Returns"].transform(
-     #   lambda r: r.rolling(window).std()) * np.sqrt(trading_days)
-    stats = stats[stats["Date"].between(usr_start_date, usr_end_date)]
 
     fig, ax = plt.subplots(figsize=(10,5))
     for name, group in stats.groupby("Identifier"):
