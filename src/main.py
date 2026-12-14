@@ -25,7 +25,7 @@ def get_start_date(df):
 
         try:
            start_date = pd.to_datetime(start_date,format="%Y-%m-%d")
-        except:
+        except ValueError:
             print("Sorry, you did not enter a valid date")
             flag = True
         else:
@@ -81,7 +81,7 @@ def checkdata(dfs):
             errors='coerce')
         if price_col != 'Price':
             df_copy = df_copy.drop(columns=price_col)
-        df_copy = df_copy.dropna(subset=['Date', 'Price'])       df_copy = df_copy.drop(columns=df_copy.columns[1])                                
+        df_copy = df_copy.dropna(subset=['Date', 'Price'])       
         df_copy = df_copy[df_copy['Price']>0.0] # Fixes issue of negative items not being removed
         df_copy = df_copy[df_copy['Price']<100000.0] # Fixes issue of negative items not being removed
         df_copy = df_copy.drop_duplicates(subset=['Date'])
@@ -225,8 +225,8 @@ def plot_rolling_volatility():
     stats["Rolling_Vol"] = stats.groupby("Identifier")["Returns"].transform(
         lambda r: r.rolling(window).std()) * np.sqrt(252)
 
-    stats["Rolling_Vol"] = stats.groupby("Identifier")["Returns"].transform(
-        lambda r: r.rolling(window).std()) * np.sqrt(trading_days)
+    #stats["Rolling_Vol"] = stats.groupby("Identifier")["Returns"].transform(
+     #   lambda r: r.rolling(window).std()) * np.sqrt(trading_days)
     stats = stats[stats["Date"].between(usr_start_date, usr_end_date)]
 
     fig, ax = plt.subplots(figsize=(10,5))
@@ -247,7 +247,6 @@ def plot_rolling_volatility():
 
 
 def main():
-    def main():
     dfs = importCSV()
     if not dfs:
         print("No CSV files found in src/data")
